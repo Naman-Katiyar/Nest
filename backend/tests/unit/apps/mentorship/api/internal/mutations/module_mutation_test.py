@@ -738,7 +738,10 @@ class TestModuleMutationSetTaskDeadline:
         )
         other_pk = 102 if selected_pk == 101 else 101
         issues[other_pk].assignees.all.assert_not_called()
-        mock_task.objects.bulk_update.assert_called_once()
+        assert mock_task_obj.nest_updated_at == datetime(2025, 6, 1, tzinfo=UTC)
+        mock_task.objects.bulk_update.assert_called_once_with(
+            [mock_task_obj], ["assigned_at", "deadline_at", "nest_updated_at"]
+        )
 
     @patch("apps.mentorship.api.internal.mutations.module.Module")
     def test_set_deadline_module_not_found(self, mock_module):
@@ -933,7 +936,9 @@ class TestModuleMutationSetTaskDeadline:
         )
 
         assert result == mock_mod
-        mock_task.objects.bulk_update.assert_called_once()
+        mock_task.objects.bulk_update.assert_called_once_with(
+            [mock_task_obj], ["assigned_at", "deadline_at", "nest_updated_at"]
+        )
 
     @patch("apps.mentorship.api.internal.mutations.module.Mentor")
     @patch("apps.mentorship.api.internal.mutations.module.Module")
@@ -1063,7 +1068,8 @@ class TestModuleMutationClearTaskDeadline:
         other_pk = 102 if selected_pk == 101 else 101
         issues[other_pk].assignees.all.assert_not_called()
         assert task_obj.deadline_at is None
-        task_obj.save.assert_called_once_with(update_fields=["deadline_at"])
+        assert isinstance(task_obj.nest_updated_at, datetime)
+        task_obj.save.assert_called_once_with(update_fields=["deadline_at", "nest_updated_at"])
 
     @patch("apps.mentorship.api.internal.mutations.module.Task")
     @patch("apps.mentorship.api.internal.mutations.module.Mentor")
@@ -1102,7 +1108,11 @@ class TestModuleMutationClearTaskDeadline:
         )
 
         assert result == mock_mod
-        mock_task.objects.bulk_update.assert_called_once()
+        assert isinstance(task1.nest_updated_at, datetime)
+        assert isinstance(task2.nest_updated_at, datetime)
+        mock_task.objects.bulk_update.assert_called_once_with(
+            [task1, task2], ["deadline_at", "nest_updated_at"]
+        )
 
     @patch("apps.mentorship.api.internal.mutations.module.Task")
     @patch("apps.mentorship.api.internal.mutations.module.Mentor")
@@ -1589,7 +1599,12 @@ class TestModuleMutationReorderModules:
         assert mod_b.order == 0
         assert mod_a.order == 1
         assert mod_c.order == 2
-        mock_module.objects.bulk_update.assert_called_once()
+        assert all(
+            isinstance(module.nest_updated_at, datetime) for module in (mod_a, mod_b, mod_c)
+        )
+        mock_module.objects.bulk_update.assert_called_once_with(
+            [mod_a, mod_b, mod_c], ["order", "nest_updated_at"]
+        )
 
     @patch("apps.mentorship.api.internal.mutations.module.Program")
     def test_reorder_modules_not_admin(self, mock_program):
@@ -1781,4 +1796,8 @@ class TestModuleMutationMenteeDeadline:
             deadline_at=datetime(2025, 12, 1, tzinfo=UTC),
         )
         assert result is not None
-        mock_task.objects.bulk_update.assert_called_once()
+        assert mock_task.objects.bulk_update.call_args[0][1] == [
+            "assigned_at",
+            "deadline_at",
+            "nest_updated_at",
+        ]

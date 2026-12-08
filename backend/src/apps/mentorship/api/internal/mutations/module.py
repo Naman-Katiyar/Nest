@@ -296,7 +296,9 @@ class ModuleMutation:
             task.nest_updated_at = now
             tasks_to_update.append(task)
 
-        Task.objects.bulk_update(tasks_to_update, ["assigned_at", "deadline_at", "nest_updated_at"])
+        Task.objects.bulk_update(
+            tasks_to_update, ["assigned_at", "deadline_at", "nest_updated_at"]
+        )
 
         return module
 
@@ -349,7 +351,7 @@ class ModuleMutation:
                 tasks_to_update.append(task)
 
         if len(tasks_to_update) == 1:
-            tasks_to_update[0].save(update_fields=["deadline_at"])
+            tasks_to_update[0].save(update_fields=["deadline_at", "nest_updated_at"])
         elif len(tasks_to_update) > 1:
             Task.objects.bulk_update(tasks_to_update, ["deadline_at", "nest_updated_at"])
 
