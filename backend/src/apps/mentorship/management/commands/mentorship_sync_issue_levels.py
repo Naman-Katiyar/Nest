@@ -1,8 +1,8 @@
 """A command to sync issue level with Tasklevel."""
 
 from django.core.management.base import BaseCommand
-from django.utils import timezone
 from django.db.models import Prefetch
+from django.utils import timezone
 
 from apps.github.models.issue import Issue
 from apps.github.models.label import Label
